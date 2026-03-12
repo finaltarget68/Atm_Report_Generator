@@ -1,0 +1,1268 @@
+{% extends "base.html" %}
+
+{% block title %}ATM Report Generator - Home{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow p-6 hover-scale">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-sm">Total ATMs</p>
+                <p class="text-2xl font-bold text-gray-800" id="totalAtms">-</p>
+            </div>
+            <i class="fas fa-ATM text-3xl text-blue-500"></i>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow p-6 hover-scale">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-sm">ATMs with Errors</p>
+                <p class="text-2xl font-bold text-red-600" id="atmsWithErrors">-</p>
+            </div>
+            <i class="fas fa-exclamation-triangle text-3xl text-red-500"></i>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow p-6 hover-scale">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-sm">Active Categories</p>
+                <p class="text-2xl font-bold text-orange-600" id="activeCategories">-</p>
+            </div>
+            <i class="fas fa-list text-3xl text-orange-500"></i>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow p-6 hover-scale">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-sm">Reports Generated</p>
+                <p class="text-2xl font-bold text-green-600" id="reportsCount">-</p>
+            </div>
+            <i class="fas fa-file-alt text-3xl text-green-500"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Error Categories Section -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-lg shadow">
+            <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-t-lg">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    Error Categories Management
+                </h2>
+            </div>
+            
+            <div class="p-4">
+                <!-- Search Box -->
+                <div class="mb-4">
+                    <div class="relative">
+                        <input type="text" 
+                               id="atmSearch" 
+                               placeholder="Search ATM by Terminal ID..." 
+                               class="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                    <div id="searchResults" class="absolute z-10 w-full bg-white border border-gray-200 rounded-lg mt-1 max-h-48 overflow-y-auto hidden"></div>
+                </div>
+
+                <!-- Error Categories -->
+                <div id="errorCategories" class="space-y-4">
+                    <!-- Categories will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="space-y-6">
+        <!-- Report Generation -->
+        <div class="bg-white rounded-lg shadow">
+            <div class="bg-gradient-to-r from-green-500 to-green-600 text-white p-4 rounded-t-lg">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-file-export mr-2"></i>
+                    Generate Report
+                </h2>
+            </div>
+            
+            <div class="p-4 space-y-3">
+                <button onclick="generatePDFReport()" 
+                        class="w-full bg-red-600 text-white py-3 px-4 rounded-lg hover:bg-red-700 transition flex items-center justify-center">
+                    <i class="fas fa-file-pdf mr-2"></i>
+                    Export as PDF
+                </button>
+                
+                <button onclick="generateWordReport()" 
+                        class="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition flex items-center justify-center">
+                    <i class="fas fa-file-word mr-2"></i>
+                    Export as Word
+                </button>
+            </div>
+        </div>
+
+        <!-- ATM Registration -->
+        <div class="bg-white rounded-lg shadow">
+            <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-4 rounded-t-lg">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-plus-circle mr-2"></i>
+                    Register New ATM
+                </h2>
+            </div>
+            
+            <div class="p-4">
+                <form id="atmRegistrationForm" class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Terminal ID</label>
+                        <input type="text" 
+                               id="newTerminalId" 
+                               placeholder="e.g., ATM117" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Branch Name</label>
+                        <input type="text" 
+                               id="newBranchName" 
+                               placeholder="e.g., New Branch" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ATM Name</label>
+                        <input type="text" 
+                               id="newATMName" 
+                               placeholder="e.g., Main Lobby ATM" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               required>
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition">
+                        Register ATM
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Recent Reports -->
+        <div class="bg-white rounded-lg shadow">
+            <div class="bg-gradient-to-r from-gray-500 to-gray-600 text-white p-4 rounded-t-lg">
+                <h2 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-history mr-2"></i>
+                    Recent Reports
+                </h2>
+            </div>
+            
+            <div class="p-4">
+                <div id="recentReports" class="space-y-2 max-h-64 overflow-y-auto">
+                    <!-- Reports will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ATM List Modal -->
+<div id="atmListModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold">Complete ATM List</h3>
+            <button onclick="closeATMListModal()" 
+                    class="text-gray-500 hover:text-gray-700 transition">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="mb-4">
+            <input type="text" 
+                   id="atmListSearch" 
+                   placeholder="Search ATMs..." 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        
+        <div class="overflow-y-auto max-h-[70vh]">
+            <table class="w-full border-collapse">
+                <thead class="bg-gray-50 sticky top-0">
+                    <tr>
+                        <th class="border border-gray-200 px-4 py-2 text-left">Terminal ID</th>
+                        <th class="border border-gray-200 px-4 py-2 text-left">Branch</th>
+                        <th class="border border-gray-200 px-4 py-2 text-left">ATM Name</th>
+                    </tr>
+                </thead>
+                <tbody id="atmListTableBody">
+                    <!-- ATM list will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 text-sm text-gray-600">
+            <span id="atmCount">Loading...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Category ATM Management Modal -->
+<div id="categoryATMModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold">Select ATMs for <span id="categoryName"></span></h3>
+            <button onclick="closeCategoryATMModal()" 
+                    class="text-gray-500 hover:text-gray-700 transition">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- Prominent button area at the top -->
+        <div class="bg-green-100 border-2 border-green-500 p-4 rounded-lg mb-4">
+            <div class="flex justify-between items-center">
+                <span class="text-lg font-bold text-green-800" id="selectedCount">0 ATMs selected</span>
+                <button onclick="addSelectedATMsToCurrentCategory()" 
+                        class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition font-bold text-lg shadow-lg">
+                    <i class="fas fa-plus mr-2"></i> Add Selected ATMs
+                </button>
+            </div>
+        </div>
+        
+        <div class="mb-4">
+            <input type="text" 
+                   id="categoryATMSearch" 
+                   placeholder="Search ATMs..." 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        
+        <div class="overflow-y-auto max-h-[50vh]">
+            <table class="w-full border-collapse">
+                <thead class="bg-gray-50 sticky top-0">
+                    <tr>
+                        <th class="border border-gray-200 px-4 py-2 text-left">Select</th>
+                        <th class="border border-gray-200 px-4 py-2 text-left">Terminal ID</th>
+                        <th class="border border-gray-200 px-4 py-2 text-left">Branch</th>
+                        <th class="border border-gray-200 px-4 py-2 text-left">ATM Name</th>
+                    </tr>
+                </thead>
+                <tbody id="categoryATMTableBody">
+                    <!-- ATM list will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 text-sm text-gray-600">
+            <span id="categoryATMCount">Loading...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Error Category Selection Modal -->
+<div id="errorCategoryModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-semibold mb-4">Add ATMs to Error Category</h3>
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Select Error Category</label>
+                <select id="errorCategorySelect" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">Choose a category...</option>
+                </select>
+            </div>
+            
+            <div class="bg-blue-50 p-3 rounded-lg">
+                <p class="text-sm font-medium">Selected ATMs (<span id="selectedCount">0</span>):</p>
+                <div class="max-h-32 overflow-y-auto space-y-1" id="selectedATMsList">
+                    <!-- Selected ATMs will be listed here -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex justify-between space-x-3 mt-6">
+            <button onclick="closeErrorCategoryModal()" 
+                    class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                Cancel
+            </button>
+            <button onclick="addSelectedATMsToCategory()" 
+                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                Add Selected ATMs
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Add ATM Dialog Modal -->
+<div id="addATMDialog" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-semibold mb-4">Add ATM to Error Category</h3>
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Terminal ID</label>
+                <input type="text" 
+                       id="dialogTerminalId" 
+                       placeholder="e.g., ATM001" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            
+            <div id="atmDetails" class="hidden space-y-2 p-3 bg-gray-50 rounded-lg">
+                <div class="text-sm">
+                    <span class="font-medium">Branch:</span> <span id="dialogBranchName"></span>
+                </div>
+                <div class="text-sm">
+                    <span class="font-medium">ATM Name:</span> <span id="dialogATMName"></span>
+                </div>
+            </div>
+            
+            <div id="errorMessage" class="hidden text-red-600 text-sm"></div>
+        </div>
+        
+        <div class="flex justify-end space-x-3 mt-6">
+            <button onclick="closeAddATMDialog()" 
+                    class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                Cancel
+            </button>
+            <button onclick="confirmAddATM()" 
+                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                Add ATM
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Error Statistics Modal -->
+<div id="errorStatsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-semibold mb-4">Error Statistics</h3>
+        <div id="errorStatsContent" class="space-y-2">
+            <!-- Stats will be loaded here -->
+        </div>
+        <button onclick="closeErrorStatsModal()" 
+                class="mt-4 w-full bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition">
+            Close
+        </button>
+    </div>
+</div>
+
+<script>
+let categories = [];
+let currentErrors = {};
+let currentCategoryId = null;
+let selectedATMId = null;
+
+// Load initial data
+document.addEventListener('DOMContentLoaded', function() {
+    loadCategories();
+    loadErrors();
+    loadStats();
+    loadRecentReports();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    // ATM Registration Form
+    document.getElementById('atmRegistrationForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        registerATM();
+    });
+
+    // Search functionality
+    document.getElementById('atmSearch').addEventListener('input', function(e) {
+        const query = e.target.value.trim();
+        if (query.length >= 2) {
+            searchATMs(query);
+        } else {
+            hideSearchResults();
+        }
+    });
+
+    // Dialog input listener
+    document.getElementById('dialogTerminalId').addEventListener('input', function(e) {
+        const terminalId = e.target.value.trim().toUpperCase();
+        if (terminalId.length >= 3) {
+            validateATM(terminalId);
+        } else {
+            hideATMDetails();
+        }
+    });
+
+    // Click outside to hide search results
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#atmSearch') && !e.target.closest('#searchResults')) {
+            hideSearchResults();
+        }
+    });
+}
+
+async function loadCategories() {
+    try {
+        const response = await fetch('/api/categories');
+        categories = await response.json();
+        renderCategories();
+    } catch (error) {
+        console.error('Error loading categories:', error);
+        showNotification('Error loading categories', 'error');
+    }
+}
+
+async function loadErrors() {
+    try {
+        const response = await fetch('/api/errors');
+        currentErrors = await response.json();
+        renderCategories();
+    } catch (error) {
+        console.error('Error loading errors:', error);
+        showNotification('Error loading errors', 'error');
+    }
+}
+
+function renderCategories() {
+    const container = document.getElementById('errorCategories');
+    container.innerHTML = '';
+
+    categories.forEach(category => {
+        const errors = currentErrors[category.name] || [];
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition';
+        
+        categoryDiv.innerHTML = `
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-lg text-gray-800 flex items-center">
+                    <i class="fas fa-exclamation-triangle text-${getCategoryColor(category.id)}-500 mr-2"></i>
+                    ${category.name}
+                    <span class="ml-2 bg-${getCategoryColor(category.id)}-100 text-${getCategoryColor(category.id)}-800 text-xs px-2 py-1 rounded-full">
+                        ${errors.length} ATMs
+                    </span>
+                </h3>
+                <button onclick="showATMListForCategory(${category.id})" 
+                        class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition text-sm">
+                    <i class="fas fa-plus"></i> Add ATMs
+                </button>
+            </div>
+            
+            <div id="category-${category.id}-atms" class="space-y-2">
+                ${errors.length > 0 ? errors.map(error => `
+                    <div class="flex items-center justify-between bg-gray-50 p-2 rounded">
+                        <div class="flex items-center flex-1">
+                            <select onchange="updateATMReason('${error.terminal_id}', this.value)" 
+                                    class="text-sm border border-gray-300 rounded px-2 py-1 mr-2">
+                                <option value="">Select Reason...</option>
+                                <option value="Moti case" ${error.reason === 'Moti case' ? 'selected' : ''}>Moti case</option>
+                                <option value="Network problem" ${error.reason === 'Network problem' ? 'selected' : ''}>Network problem</option>
+                                <option value="Branch Follow up problem" ${error.reason === 'Branch Follow up problem' ? 'selected' : ''}>Branch Follow up problem</option>
+                                <option value="2nd remainder" ${error.reason === '2nd remainder' ? 'selected' : ''}>2nd remainder</option>
+                                <option value="3rd remainder" ${error.reason === '3rd remainder' ? 'selected' : ''}>3rd remainder</option>
+                                <option value="4th remainder" ${error.reason === '4th remainder' ? 'selected' : ''}>4th remainder</option>
+                                <option value="Aptra Problem" ${error.reason === 'Aptra Problem' ? 'selected' : ''}>Aptra Problem</option>
+                                <option value="Corridor" ${error.reason === 'Corridor' ? 'selected' : ''}>Corridor</option>
+                                <option value="Cash Shortage" ${error.reason === 'Cash Shortage' ? 'selected' : ''}>Cash Shortage</option>
+                                <option value="Power problem" ${error.reason === 'Power problem' ? 'selected' : ''}>Power problem</option>
+                            </select>
+                            <input type="datetime-local" 
+                                   id="start-datetime-${error.terminal_id}" 
+                                   value="${error.start_datetime || ''}"
+                                   class="text-sm border border-gray-300 rounded px-2 py-1 mr-2"
+                                   placeholder="Start datetime">
+                            <button onclick="updateATMStartDateTime('${error.terminal_id}')" 
+                                    class="bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600 transition text-xs">
+                                <i class="fas fa-clock"></i> Starting From
+                            </button>
+                            <span class="text-sm">
+                                <strong>${error.terminal_id}</strong> – ${error.branch_name} <span class="text-gray-600">(${error.atm_name})</span>
+                            </span>
+                        </div>
+                        <button onclick="removeATMFromCategory('${error.terminal_id}')" 
+                                class="text-red-500 hover:text-red-700 transition ml-2">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('') : '<p class="text-gray-400 text-sm italic">No ATMs in this category</p>'}
+            </div>
+        `;
+        
+        container.appendChild(categoryDiv);
+    });
+}
+
+function getCategoryColor(categoryId) {
+    const colors = ['red', 'orange', 'yellow', 'blue', 'purple'];
+    return colors[categoryId - 1] || 'gray';
+}
+
+async function searchATMs(query) {
+    try {
+        showLoading();
+        const response = await fetch(`/api/atms/search?q=${encodeURIComponent(query)}`);
+        const atms = await response.json();
+        
+        const resultsDiv = document.getElementById('searchResults');
+        resultsDiv.innerHTML = '';
+        
+        if (atms.length > 0) {
+            atms.forEach(atm => {
+                const atmDiv = document.createElement('div');
+                atmDiv.className = 'px-4 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-100';
+                atmDiv.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span><strong>${atm.terminal_id}</strong> – ${atm.branch_name}</span>
+                        <button onclick="quickAddATM('${atm.terminal_id}', '${atm.branch_name}')" 
+                                class="bg-blue-500 text-white px-2 py-1 rounded text-xs hover:bg-blue-600">
+                            Quick Add
+                        </button>
+                    </div>
+                `;
+                resultsDiv.appendChild(atmDiv);
+            });
+            resultsDiv.classList.remove('hidden');
+        } else {
+            resultsDiv.innerHTML = '<div class="px-4 py-2 text-gray-500">No ATMs found</div>';
+            resultsDiv.classList.remove('hidden');
+        }
+    } catch (error) {
+        console.error('Error searching ATMs:', error);
+    } finally {
+        hideLoading();
+    }
+}
+
+function hideSearchResults() {
+    document.getElementById('searchResults').classList.add('hidden');
+}
+
+function quickAddATM(terminalId, branchName) {
+    document.getElementById('atmSearch').value = terminalId;
+    hideSearchResults();
+    showNotification(`Selected ${terminalId} – ${branchName}`, 'success');
+}
+
+async function addATMToCategory(categoryId) {
+    const terminalId = document.getElementById('atmSearch').value.trim().toUpperCase();
+    
+    if (!terminalId) {
+        showNotification('Please enter or search for an ATM Terminal ID', 'error');
+        return;
+    }
+
+    try {
+        showLoading();
+        const response = await fetch('/api/errors/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                terminal_id: terminalId,
+                category_id: categoryId
+            })
+        });
+
+        const result = await response.json();
+        
+        if (response.ok) {
+            showNotification(`ATM ${terminalId} added successfully`, 'success');
+            document.getElementById('atmSearch').value = '';
+            hideSearchResults();
+            await loadErrors();
+            await loadStats();
+        } else {
+            showNotification(result.error || 'Error adding ATM', 'error');
+        }
+    } catch (error) {
+        console.error('Error adding ATM:', error);
+        showNotification('Error adding ATM', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function updateATMStartDateTime(terminalId) {
+    const datetimeInput = document.getElementById(`start-datetime-${terminalId}`);
+    const startDateTime = datetimeInput.value;
+    
+    if (!startDateTime) {
+        showNotification('Please select a start datetime', 'error');
+        return;
+    }
+    
+    try {
+        showLoading();
+        const response = await fetch('/api/errors/update-start-datetime', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                terminal_id: terminalId,
+                start_datetime: startDateTime
+            })
+        });
+        
+        if (response.ok) {
+            showNotification('Start datetime updated successfully', 'success');
+            await loadErrors(); // Refresh the display
+        } else {
+            showNotification('Error updating start datetime', 'error');
+        }
+    } catch (error) {
+        console.error('Error updating start datetime:', error);
+        showNotification('Error updating start datetime', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function updateATMReason(terminalId, reason) {
+    if (!reason) return;
+    
+    try {
+        const response = await fetch('/api/errors/update-reason', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                terminal_id: terminalId,
+                reason: reason
+            })
+        });
+        
+        if (response.ok) {
+            showNotification('Reason updated successfully', 'success');
+            await loadErrors(); // Refresh the display
+        } else {
+            showNotification('Error updating reason', 'error');
+        }
+    } catch (error) {
+        console.error('Error updating reason:', error);
+        showNotification('Error updating reason', 'error');
+    }
+}
+
+async function removeATMFromCategory(terminalId) {
+    if (!confirm(`Remove ATM ${terminalId} from this category?`)) {
+        return;
+    }
+
+    try {
+        showLoading();
+        const response = await fetch('/api/errors/remove', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                terminal_id: terminalId,
+                category_id: currentCategoryId
+            })
+        });
+
+        if (response.ok) {
+            showNotification(`ATM ${terminalId} removed successfully`, 'success');
+            // Refresh the ATM list to show the updated state
+            await loadErrors();
+            await loadStats();
+            renderATMList(allATMs); // Re-render the ATM list
+        } else {
+            const result = await response.json();
+            showNotification(result.error || 'Error removing ATM', 'error');
+        }
+    } catch (error) {
+        console.error('Error removing ATM:', error);
+        showNotification('Error removing ATM', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function registerATM() {
+    const terminalId = document.getElementById('newTerminalId').value.trim().toUpperCase();
+    const branchName = document.getElementById('newBranchName').value.trim();
+    const atmName = document.getElementById('newATMName').value.trim();
+
+    if (!terminalId || !branchName || !atmName) {
+        showNotification('Please fill in all fields', 'error');
+        return;
+    }
+
+    try {
+        showLoading();
+        const response = await fetch('/api/atms/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                terminal_id: terminalId,
+                branch_name: branchName,
+                atm_name: atmName
+            })
+        });
+
+        const result = await response.json();
+        
+        if (response.ok) {
+            showNotification(`ATM ${terminalId} registered successfully`, 'success');
+            document.getElementById('atmRegistrationForm').reset();
+            await loadStats();
+        } else {
+            showNotification(result.error || 'Error registering ATM', 'error');
+        }
+    } catch (error) {
+        console.error('Error registering ATM:', error);
+        showNotification('Error registering ATM', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function generatePDFReport() {
+    try {
+        showLoading();
+        const response = await fetch('/api/reports/generate/pdf');
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ATM_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('PDF report generated successfully', 'success');
+            await loadRecentReports();
+            await loadStats();
+        } else {
+            showNotification('Error generating PDF report', 'error');
+        }
+    } catch (error) {
+        console.error('Error generating PDF report:', error);
+        showNotification('Error generating PDF report', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function generateWordReport() {
+    try {
+        showLoading();
+        const response = await fetch('/api/reports/generate/docx');
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ATM_Report_${new Date().toISOString().split('T')[0]}.docx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Word report generated successfully', 'success');
+            await loadRecentReports();
+            await loadStats();
+        } else {
+            showNotification('Error generating Word report', 'error');
+        }
+    } catch (error) {
+        console.error('Error generating Word report:', error);
+        showNotification('Error generating Word report', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function loadStats() {
+    try {
+        const response = await fetch('/api/stats');
+        const stats = await response.json();
+        
+        document.getElementById('totalAtms').textContent = stats.total_atms;
+        document.getElementById('atmsWithErrors').textContent = stats.atms_with_errors;
+        
+        // Count active categories
+        const activeCategories = Object.values(stats.error_stats).filter(count => count > 0).length;
+        document.getElementById('activeCategories').textContent = activeCategories;
+        
+        // Update error statistics modal content
+        updateErrorStatsModal(stats.error_stats);
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+async function loadRecentReports() {
+    try {
+        const response = await fetch('/api/reports/history');
+        const reports = await response.json();
+        
+        const container = document.getElementById('recentReports');
+        container.innerHTML = '';
+        
+        if (reports.length > 0) {
+            reports.slice(0, 5).forEach(report => {
+                const reportDiv = document.createElement('div');
+                reportDiv.className = 'flex justify-between items-center p-2 bg-gray-50 rounded';
+                
+                const date = new Date(report.report_date);
+                const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                
+                reportDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <i class="fas fa-file-${report.report_type === 'PDF' ? 'pdf text-red-500' : 'word text-blue-500'} mr-2"></i>
+                        <span class="text-sm">${report.report_type}</span>
+                    </div>
+                    <span class="text-xs text-gray-500">${formattedDate}</span>
+                `;
+                
+                container.appendChild(reportDiv);
+            });
+            
+            document.getElementById('reportsCount').textContent = reports.length;
+        } else {
+            container.innerHTML = '<p class="text-gray-400 text-sm italic">No reports generated yet</p>';
+            document.getElementById('reportsCount').textContent = '0';
+        }
+    } catch (error) {
+        console.error('Error loading recent reports:', error);
+    }
+}
+
+function updateErrorStatsModal(errorStats) {
+    const content = document.getElementById('errorStatsContent');
+    content.innerHTML = '';
+    
+    Object.entries(errorStats).forEach(([category, count]) => {
+        const statDiv = document.createElement('div');
+        statDiv.className = 'flex justify-between items-center p-2 bg-gray-50 rounded';
+        statDiv.innerHTML = `
+            <span class="text-sm">${category}</span>
+            <span class="font-semibold ${count > 0 ? 'text-red-600' : 'text-gray-400'}">${count}</span>
+        `;
+        content.appendChild(statDiv);
+    });
+}
+
+function closeErrorStatsModal() {
+    document.getElementById('errorStatsModal').classList.add('hidden');
+}
+
+// ATM List Modal functions
+let allATMs = [];
+
+async function showATMList() {
+    try {
+        showLoading();
+        const response = await fetch('/api/atms/list');
+        allATMs = await response.json();
+        
+        renderATMList(allATMs);
+        document.getElementById('atmListModal').classList.remove('hidden');
+        document.getElementById('atmCount').textContent = `Total ATMs: ${allATMs.length}`;
+        
+        // Setup search
+        document.getElementById('atmListSearch').addEventListener('input', filterATMList);
+        document.getElementById('atmListSearch').focus();
+        
+    } catch (error) {
+        console.error('Error loading ATM list:', error);
+        showNotification('Error loading ATM list', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function closeATMListModal() {
+    document.getElementById('atmListModal').classList.add('hidden');
+    document.getElementById('atmListSearch').value = '';
+}
+
+function renderATMList(atms) {
+    const tbody = document.getElementById('atmListTableBody');
+    tbody.innerHTML = '';
+    
+    atms.forEach(atm => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50';
+        
+        // Simple view-only table rows
+        row.innerHTML = `
+            <td class="border border-gray-200 px-4 py-2 font-medium">${atm.terminal_id}</td>
+            <td class="border border-gray-200 px-4 py-2">${atm.branch_name}</td>
+            <td class="border border-gray-200 px-4 py-2">${atm.atm_name}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function filterATMList() {
+    const searchTerm = document.getElementById('atmListSearch').value.toLowerCase();
+    
+    const filteredATMs = allATMs.filter(atm => 
+        atm.terminal_id.toLowerCase().includes(searchTerm) ||
+        atm.branch_name.toLowerCase().includes(searchTerm) ||
+        atm.atm_name.toLowerCase().includes(searchTerm)
+    );
+    
+    renderATMList(filteredATMs);
+    document.getElementById('atmCount').textContent = `Showing ${filteredATMs.length} of ${allATMs.length} ATMs`;
+}
+
+// Error Category Selection functions
+function showATMListForCategory(categoryId) {
+    currentCategoryId = categoryId;
+    
+    // Show the category ATM management modal
+    showCategoryATMModal();
+}
+
+function showCategoryATMModal() {
+    // Find category name
+    const category = categories.find(cat => cat.id === currentCategoryId);
+    document.getElementById('categoryName').textContent = category ? category.name : 'Category';
+    
+    // Load ATMs if not already loaded
+    if (allATMs.length === 0) {
+        loadATMsForCategory();
+    } else {
+        // Render ATMs with checkboxes for this category
+        renderCategoryATMList(allATMs);
+        document.getElementById('categoryATMModal').classList.remove('hidden');
+    }
+}
+
+async function loadATMsForCategory() {
+    try {
+        showLoading();
+        const response = await fetch('/api/atms/list');
+        allATMs = await response.json();
+        
+        // Render ATMs with checkboxes for this category
+        renderCategoryATMList(allATMs);
+        document.getElementById('categoryATMModal').classList.remove('hidden');
+    } catch (error) {
+        console.error('Error loading ATMs:', error);
+        showNotification('Error loading ATM list', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function closeCategoryATMModal() {
+    document.getElementById('categoryATMModal').classList.add('hidden');
+    currentCategoryId = null;
+}
+
+function renderCategoryATMList(atms) {
+    const tbody = document.getElementById('categoryATMTableBody');
+    tbody.innerHTML = '';
+    
+    atms.forEach(atm => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50';
+        
+        // Check if this ATM is in the current category
+        const isInCurrentCategory = currentErrors[currentCategoryId]?.some(error => error.terminal_id === atm.terminal_id);
+        
+        if (isInCurrentCategory) {
+            // Show checkmark for ATMs already in category
+            row.innerHTML = `
+                <td class="border border-gray-200 px-4 py-2">
+                    <button onclick="removeATMFromCategory('${atm.terminal_id}')" 
+                            class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition font-bold">
+                        ✓
+                    </button>
+                </td>
+                <td class="border border-gray-200 px-4 py-2 font-medium">${atm.terminal_id}</td>
+                <td class="border border-gray-200 px-4 py-2">${atm.branch_name}</td>
+                <td class="border border-gray-200 px-4 py-2">${atm.atm_name}</td>
+            `;
+        } else {
+            // Show checkbox for ATMs not in category
+            row.innerHTML = `
+                <td class="border border-gray-200 px-4 py-2">
+                    <input type="checkbox" 
+                           class="atm-checkbox" 
+                           data-terminal-id="${atm.terminal_id}" 
+                           data-branch="${atm.branch_name}" 
+                           data-atm-name="${atm.atm_name}"
+                           onchange="updateSelectedCount()">
+                </td>
+                <td class="border border-gray-200 px-4 py-2 font-medium">${atm.terminal_id}</td>
+                <td class="border border-gray-200 px-4 py-2">${atm.branch_name}</td>
+                <td class="border border-gray-200 px-4 py-2">${atm.atm_name}</td>
+            `;
+        }
+        tbody.appendChild(row);
+    });
+    
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const selectedCheckboxes = document.querySelectorAll('.atm-checkbox:checked:not(:disabled)');
+    document.getElementById('selectedCount').textContent = `${selectedCheckboxes.length} ATMs selected`;
+}
+
+async function addSelectedATMsToCurrentCategory() {
+    if (!currentCategoryId) {
+        showNotification('Please select an error category first', 'error');
+        return;
+    }
+
+    const selectedCheckboxes = document.querySelectorAll('.atm-checkbox:checked:not(:disabled)');
+    if (selectedCheckboxes.length === 0) {
+        showNotification('Please select at least one ATM', 'error');
+        return;
+    }
+
+    try {
+        showLoading();
+        
+        // Add each selected ATM to the current category
+        const addPromises = Array.from(selectedCheckboxes).map(checkbox => {
+            const terminalId = checkbox.dataset.terminalId;
+            
+            return fetch('/api/errors/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    terminal_id: terminalId,
+                    category_id: currentCategoryId
+                })
+            });
+        });
+
+        const responses = await Promise.all(addPromises);
+        
+        // Check if all were successful
+        const allSuccessful = responses.every(response => response.ok);
+        
+        if (allSuccessful) {
+            showNotification(`${selectedCheckboxes.length} ATMs added successfully`, 'success');
+            closeCategoryATMModal();
+            await loadErrors();
+            await loadStats();
+        } else {
+            showNotification('Some ATMs failed to add', 'error');
+        }
+    } catch (error) {
+        console.error('Error adding ATMs:', error);
+        showNotification('Error adding ATMs', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function updateSelectedATMsList() {
+    const selectedCheckboxes = document.querySelectorAll('.atm-checkbox:checked');
+    const selectedList = document.getElementById('selectedATMsList');
+    selectedList.innerHTML = '';
+    
+    selectedCheckboxes.forEach(checkbox => {
+        const terminalId = checkbox.dataset.terminalId;
+        const branch = checkbox.dataset.branch;
+        const atmName = checkbox.dataset.atmName;
+        
+        const atmDiv = document.createElement('div');
+        atmDiv.className = 'flex justify-between items-center p-2 bg-gray-50 rounded';
+        atmDiv.innerHTML = `
+            <span class="text-sm">
+                <strong>${terminalId}</strong> – ${branch} (${atmName})
+            </span>
+            <button onclick="removeFromSelection('${terminalId}')" 
+                    class="text-red-500 hover:text-red-700 transition text-xs">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+        selectedList.appendChild(atmDiv);
+    });
+    
+    document.getElementById('selectedCount').textContent = selectedCheckboxes.length;
+}
+
+function removeFromSelection(terminalId) {
+    const checkbox = document.querySelector(`.atm-checkbox[data-terminal-id="${terminalId}"]`);
+    if (checkbox) {
+        checkbox.checked = false;
+        updateSelectedATMsList();
+    }
+}
+
+async function addSelectedATMsToCategory() {
+    if (!currentCategoryId) {
+        showNotification('Please select an error category', 'error');
+        return;
+    }
+
+    const selectedCheckboxes = document.querySelectorAll('.atm-checkbox:checked');
+    if (selectedCheckboxes.length === 0) {
+        showNotification('Please select at least one ATM', 'error');
+        return;
+    }
+
+    try {
+        showLoading();
+        
+        // Add each selected ATM to the category
+        const addPromises = Array.from(selectedCheckboxes).map(checkbox => {
+            const terminalId = checkbox.dataset.terminalId;
+            
+            return fetch('/api/errors/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    terminal_id: terminalId,
+                    category_id: currentCategoryId
+                })
+            });
+        });
+
+        const responses = await Promise.all(addPromises);
+        
+        // Check if all were successful
+        const allSuccessful = responses.every(response => response.ok);
+        
+        if (allSuccessful) {
+            showNotification(`${selectedCheckboxes.length} ATMs added successfully`, 'success');
+            closeErrorCategoryModal();
+            await loadErrors();
+            await loadStats();
+        } else {
+            showNotification('Some ATMs failed to add', 'error');
+        }
+    } catch (error) {
+        console.error('Error adding ATMs:', error);
+        showNotification('Error adding ATMs', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Dialog functions
+function showAddATMDialog(categoryId) {
+    currentCategoryId = categoryId;
+    document.getElementById('addATMDialog').classList.remove('hidden');
+    document.getElementById('dialogTerminalId').value = '';
+    document.getElementById('dialogTerminalId').focus();
+    hideATMDetails();
+    hideErrorMessage();
+}
+
+function closeAddATMDialog() {
+    document.getElementById('addATMDialog').classList.add('hidden');
+    currentCategoryId = null;
+}
+
+async function validateATM(terminalId) {
+    try {
+        const response = await fetch(`/api/atms/search?q=${encodeURIComponent(terminalId)}`);
+        const atms = await response.json();
+        
+        const atm = atms.find(a => a.terminal_id === terminalId);
+        
+        if (atm) {
+            showATMDetails(atm);
+            hideErrorMessage();
+        } else {
+            hideATMDetails();
+            showErrorMessage('ATM not found. Please check the Terminal ID.');
+        }
+    } catch (error) {
+        console.error('Error validating ATM:', error);
+        hideATMDetails();
+        showErrorMessage('Error validating ATM. Please try again.');
+    }
+}
+
+function showATMDetails(atm) {
+    document.getElementById('dialogBranchName').textContent = atm.branch_name;
+    document.getElementById('dialogATMName').textContent = atm.atm_name;
+    document.getElementById('atmDetails').classList.remove('hidden');
+}
+
+function hideATMDetails() {
+    document.getElementById('atmDetails').classList.add('hidden');
+}
+
+function showErrorMessage(message) {
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorMessage').classList.remove('hidden');
+}
+
+function hideErrorMessage() {
+    document.getElementById('errorMessage').classList.add('hidden');
+}
+
+async function confirmAddATM() {
+    const terminalId = document.getElementById('dialogTerminalId').value.trim().toUpperCase();
+    
+    if (!terminalId) {
+        showErrorMessage('Please enter a Terminal ID');
+        return;
+    }
+
+    // Validate ATM exists
+    try {
+        const response = await fetch(`/api/atms/search?q=${encodeURIComponent(terminalId)}`);
+        const atms = await response.json();
+        
+        const atm = atms.find(a => a.terminal_id === terminalId);
+        
+        if (!atm) {
+            showErrorMessage('ATM not found. Please check the Terminal ID.');
+            return;
+        }
+
+        // Add ATM to category
+        await addATMToCategoryInternal(terminalId, currentCategoryId);
+        closeAddATMDialog();
+        
+    } catch (error) {
+        console.error('Error adding ATM:', error);
+        showErrorMessage('Error adding ATM. Please try again.');
+    }
+}
+
+async function addATMToCategoryInternal(terminalId, categoryId) {
+    try {
+        showLoading();
+        const response = await fetch('/api/errors/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                terminal_id: terminalId,
+                category_id: categoryId
+            })
+        });
+
+        const result = await response.json();
+        
+        if (response.ok) {
+            showNotification(`ATM ${terminalId} added successfully`, 'success');
+            await loadErrors();
+            await loadStats();
+        } else {
+            showNotification(result.error || 'Error adding ATM', 'error');
+        }
+    } catch (error) {
+        console.error('Error adding ATM:', error);
+        showNotification('Error adding ATM', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+</script>
+{% endblock %}
